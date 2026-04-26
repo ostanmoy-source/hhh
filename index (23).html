@@ -1,0 +1,2167 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Second Timers — Clinical Study Portal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+
+  <style>
+    /* ═══════════════════════════════════════════
+       CSS VARIABLES — THEME SYSTEM
+    ═══════════════════════════════════════════ */
+    :root {
+      --primary: #007bff;
+      --accent: #00ff88;
+      --accent-dim: #00cc6a;
+      --danger: #ff4757;
+      --warn: #ffa502;
+    }
+    [data-theme="dark"] {
+      --bg: #0a0d12; --bg2: #111520; --bg3: #181d2a;
+      --border: #1e2535; --text: #e8eaf0; --text-muted: #5a6480;
+      --card: #13182080; --glow: rgba(0,123,255,0.05);
+    }
+    [data-theme="light"] {
+      --bg: #f0f4fb; --bg2: #ffffff; --bg3: #e8eef8;
+      --border: #d0d8ec; --text: #0a0d12; --text-muted: #6b7a99;
+      --card: #ffffffcc; --glow: rgba(0,123,255,0.04);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+    body {
+      font-family: 'IBM Plex Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      transition: background 0.3s, color 0.3s;
+    }
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image:
+        linear-gradient(var(--border) 1px, transparent 1px),
+        linear-gradient(90deg, var(--border) 1px, transparent 1px);
+      background-size: 40px 40px;
+      opacity: 0.2;
+      pointer-events: none; z-index: 0;
+    }
+
+    #app { display: flex; height: 100vh; position: relative; z-index: 1; }
+
+    /* ─── SIDEBAR ─── */
+    #sidebar {
+      width: 260px; min-width: 260px;
+      background: var(--bg2);
+      border-right: 1px solid var(--border);
+      display: flex; flex-direction: column;
+      position: relative; overflow: hidden;
+      transition: width 0.3s;
+    }
+    #sidebar::after {
+      content: ''; position: absolute; top: 0; right: 0;
+      width: 1px; height: 100%;
+      background: linear-gradient(to bottom, transparent, var(--primary), transparent);
+      opacity: 0.4;
+    }
+    .sidebar-logo { padding: 24px 20px 20px; border-bottom: 1px solid var(--border); }
+    .logo-mark { font-family: 'Syne', sans-serif; font-size: 10px; font-weight: 800; letter-spacing: 3px; text-transform: uppercase; color: var(--accent); }
+    .logo-title { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 700; color: var(--text); line-height: 1.2; margin-top: 4px; }
+
+    /* Candidate card in sidebar */
+    .candidate-chip {
+      margin: 0 16px 0;
+      padding: 12px 14px;
+      background: var(--bg3); border: 1px solid var(--border);
+      border-radius: 10px; display: flex; align-items: center; gap: 10px;
+    }
+    .candidate-avatar {
+      width: 36px; height: 36px; border-radius: 8px;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Space Mono', monospace; font-size: 12px; font-weight: 700; color: #000;
+      flex-shrink: 0;
+    }
+    .candidate-info { flex: 1; min-width: 0; }
+    .candidate-name { font-size: 12px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .candidate-id { font-family: 'Space Mono', monospace; font-size: 10px; color: var(--text-muted); }
+
+    nav { flex: 1; padding: 12px 0; overflow-y: auto; }
+    .nav-section-label { font-size: 9px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--text-muted); padding: 12px 20px 4px; }
+    .nav-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 10px 20px; cursor: pointer;
+      border-left: 3px solid transparent;
+      transition: all 0.2s; font-size: 13px; font-weight: 500; color: var(--text-muted);
+    }
+    .nav-item:hover { background: var(--glow); color: var(--text); border-left-color: var(--border); }
+    .nav-item.active { background: var(--glow); color: var(--primary); border-left-color: var(--primary); font-weight: 600; }
+    .nav-item.lab-only { display: none; }
+    .nav-icon { font-size: 16px; width: 20px; text-align: center; }
+
+    .sidebar-bottom { padding: 16px 20px; border-top: 1px solid var(--border); }
+
+    /* ─── MAIN ─── */
+    #main { flex: 1; overflow-y: auto; padding: 32px; }
+
+    /* ─── CARDS ─── */
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 24px;
+      backdrop-filter: blur(8px);
+    }
+
+    /* ─── STAT BOXES ─── */
+    .stat-box {
+      background: var(--bg2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 16px 20px; position: relative; overflow: hidden;
+    }
+    .stat-box::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0;
+      height: 2px; background: linear-gradient(90deg, var(--primary), var(--accent));
+    }
+    .stat-label { font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--text-muted); font-weight: 700; }
+    .stat-value { font-family: 'Space Mono', monospace; font-size: 28px; font-weight: 700; color: var(--text); margin-top: 4px; }
+    .stat-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+    /* ─── BUTTONS ─── */
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 9px 18px; border-radius: 8px;
+      font-size: 13px; font-weight: 600; cursor: pointer;
+      border: none; transition: all 0.2s; font-family: 'IBM Plex Sans', sans-serif;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: #0069d9; }
+    .btn-accent { background: var(--accent); color: #000; }
+    .btn-accent:hover { background: var(--accent-dim); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-danger:hover { opacity: 0.85; }
+    .btn-ghost { background: transparent; color: var(--text-muted); border: 1px solid var(--border); }
+    .btn-ghost:hover { color: var(--text); border-color: var(--text-muted); }
+    .btn-google { background: #fff; color: #333; border: 1px solid #ddd; gap: 10px; font-weight: 600; padding: 12px 24px; font-size: 14px; }
+    .btn-google:hover { background: #f5f5f5; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-lg { padding: 14px 28px; font-size: 15px; border-radius: 10px; }
+
+    /* ─── INPUTS ─── */
+    .input {
+      width: 100%; background: var(--bg); border: 1px solid var(--border);
+      border-radius: 8px; padding: 10px 14px; font-size: 13px; color: var(--text);
+      font-family: 'IBM Plex Sans', sans-serif; transition: border-color 0.2s, box-shadow 0.2s; outline: none;
+    }
+    .input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(0,123,255,0.1); }
+    textarea.input { resize: vertical; }
+    .label { font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--text-muted); margin-bottom: 6px; display: block; }
+
+    /* ─── SECTIONS ─── */
+    .section { display: none; }
+    .section.active { display: block; animation: fadeUp 0.3s ease; }
+
+    /* ─── ROLE BADGES ─── */
+    .role-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; padding: 3px 10px; border-radius: 20px; }
+    .role-student { background: rgba(0,123,255,0.15); color: var(--primary); border: 1px solid rgba(0,123,255,0.3); }
+    .role-lab_lead { background: rgba(0,255,136,0.12); color: var(--accent); border: 1px solid rgba(0,255,136,0.3); }
+    .role-admin { background: rgba(255,71,87,0.12); color: var(--danger); border: 1px solid rgba(255,71,87,0.3); }
+
+    /* ─── EXAM UI ─── */
+    .question-card {
+      background: var(--bg2); border: 1px solid var(--border);
+      border-radius: 12px; padding: 28px; margin-bottom: 16px;
+      transition: border-color 0.2s;
+    }
+    .question-card.answered { border-color: var(--primary); }
+    .option-btn {
+      width: 100%; text-align: left; padding: 12px 16px; border-radius: 8px;
+      background: var(--bg3); border: 1px solid var(--border);
+      color: var(--text); font-size: 13px; cursor: pointer;
+      transition: all 0.2s; font-family: 'IBM Plex Sans', sans-serif;
+      margin-bottom: 8px; display: flex; align-items: center; gap: 12px;
+    }
+    .option-btn:hover:not(:disabled) { border-color: var(--primary); background: rgba(0,123,255,0.08); }
+    .option-btn.selected { background: rgba(0,123,255,0.12); border-color: var(--primary); color: var(--primary); font-weight: 600; }
+    .option-btn.correct { background: rgba(0,255,136,0.12); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+    .option-btn.wrong { background: rgba(255,71,87,0.12); border-color: var(--danger); color: var(--danger); }
+    .option-btn:disabled { cursor: default; }
+    .option-key { font-family: 'Space Mono', monospace; font-size: 11px; font-weight: 700; width: 24px; height: 24px; border-radius: 6px; background: var(--border); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+
+    .progress-bar-bg { background: var(--bg3); border-radius: 4px; height: 6px; }
+    .progress-bar-fill { background: linear-gradient(90deg, var(--primary), var(--accent)); border-radius: 4px; height: 6px; transition: width 0.5s ease; }
+
+    /* Timer */
+    .timer-display {
+      font-family: 'Space Mono', monospace; font-size: 22px; font-weight: 700;
+      padding: 10px 20px; border-radius: 10px;
+      background: var(--bg2); border: 1px solid var(--border);
+    }
+    .timer-display.warning { color: var(--warn); border-color: var(--warn); }
+    .timer-display.danger { color: var(--danger); border-color: var(--danger); animation: pulse 1s infinite; }
+
+    /* Q nav dots */
+    .q-nav-dot {
+      width: 28px; height: 28px; border-radius: 6px;
+      font-size: 10px; font-weight: 700; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      border: 1px solid var(--border); color: var(--text-muted);
+      transition: all 0.15s; font-family: 'Space Mono', monospace;
+      background: var(--bg2);
+    }
+    .q-nav-dot.answered { background: rgba(0,123,255,0.15); border-color: var(--primary); color: var(--primary); }
+    .q-nav-dot.current { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    /* ─── LEADERBOARD ─── */
+    .lb-row {
+      display: flex; align-items: center; gap: 16px; padding: 14px 16px;
+      border-radius: 10px; background: var(--bg2); border: 1px solid var(--border);
+      margin-bottom: 8px; transition: all 0.2s;
+    }
+    .lb-row:hover { border-color: var(--primary); }
+    .lb-rank { font-family: 'Space Mono', monospace; font-size: 14px; font-weight: 700; width: 32px; text-align: center; color: var(--text-muted); }
+    .lb-rank.gold { color: #ffd700; }
+    .lb-rank.silver { color: #c0c0c0; }
+    .lb-rank.bronze { color: #cd7f32; }
+    .lb-name { flex: 1; font-weight: 600; font-size: 13px; }
+    .lb-score { font-family: 'Space Mono', monospace; font-size: 13px; color: var(--accent); font-weight: 700; }
+
+    /* ─── POOL ITEMS (Lab Lead) ─── */
+    .pool-item {
+      background: var(--bg2); border: 1px solid var(--border);
+      border-radius: 8px; padding: 14px 16px; margin-bottom: 10px;
+      position: relative;
+    }
+    .pool-item-q { font-size: 13px; font-weight: 600; color: var(--text); }
+    .pool-item-answer { font-size: 11px; color: var(--accent); margin-top: 4px; font-family: 'Space Mono', monospace; }
+
+    /* ─── TABS ─── */
+    .tab-bar { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 24px; }
+    .tab-btn {
+      padding: 10px 18px; font-size: 13px; font-weight: 600;
+      color: var(--text-muted); cursor: pointer; border: none;
+      background: transparent; border-bottom: 2px solid transparent;
+      transition: all 0.2s; font-family: 'IBM Plex Sans', sans-serif;
+      margin-bottom: -1px;
+    }
+    .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* ─── HISTORY CARDS ─── */
+    .history-row {
+      display: grid; grid-template-columns: 1fr auto auto auto auto;
+      align-items: center; gap: 16px; padding: 14px 16px;
+      background: var(--bg2); border: 1px solid var(--border);
+      border-radius: 10px; margin-bottom: 8px;
+    }
+
+    /* ─── TOAST ─── */
+    #toast-container { position: fixed; bottom: 24px; right: 24px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; }
+    .toast { padding: 12px 18px; border-radius: 8px; font-size: 13px; font-weight: 500; animation: fadeUp 0.3s ease; max-width: 320px; }
+    .toast-success { background: var(--accent-dim); color: #000; }
+    .toast-error { background: var(--danger); color: #fff; }
+    .toast-info { background: var(--primary); color: #fff; }
+
+    /* ─── MODALS ─── */
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.75); backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; z-index: 1000; }
+    .modal { background: var(--bg2); border: 1px solid var(--border); border-radius: 16px; padding: 36px; width: 90%; max-width: 520px; box-shadow: 0 30px 80px rgba(0,0,0,0.5); }
+
+    /* ─── THEME TOGGLE ─── */
+    .theme-toggle { width: 44px; height: 24px; background: var(--border); border-radius: 12px; cursor: pointer; position: relative; transition: background 0.2s; border: none; flex-shrink: 0; }
+    .theme-toggle::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--text-muted); transition: transform 0.2s, background 0.2s; }
+    [data-theme="light"] .theme-toggle { background: var(--primary); }
+    [data-theme="light"] .theme-toggle::after { transform: translateX(20px); background: #fff; }
+
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    @keyframes fadeUp { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }
+    @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.5;} }
+
+    .fade-up { animation: fadeUp 0.4s ease forwards; }
+
+    /* ─── LOGIN SCREEN ─── */
+    #login-screen {
+      position: fixed; inset: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: center;
+      background: var(--bg);
+    }
+    .login-card {
+      background: var(--bg2); border: 1px solid var(--border);
+      border-radius: 20px; padding: 48px; width: 90%; max-width: 420px;
+      text-align: center; box-shadow: 0 40px 100px rgba(0,0,0,0.4);
+      position: relative; overflow: hidden;
+    }
+    .login-card::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0;
+      height: 3px; background: linear-gradient(90deg, var(--primary), var(--accent));
+    }
+
+    /* Loading screen */
+    #loading-screen { position: fixed; inset: 0; z-index: 99; display: flex; align-items: center; justify-content: center; background: var(--bg); flex-direction: column; gap: 16px; }
+    .loading-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--primary); animation: dotPulse 1.4s infinite ease-in-out; }
+    .loading-dot:nth-child(2) { animation-delay: 0.2s; background: var(--accent); }
+    .loading-dot:nth-child(3) { animation-delay: 0.4s; background: var(--warn); }
+    @keyframes dotPulse { 0%,80%,100%{transform:scale(0.6);opacity:0.4;} 40%{transform:scale(1);opacity:1;} }
+
+    /* Onboarding modal */
+    #onboard-modal .modal { max-width: 440px; }
+
+    /* Results summary */
+    .result-summary-ring {
+      width: 120px; height: 120px; border-radius: 50%;
+      border: 6px solid var(--border); position: relative;
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 24px;
+    }
+    .result-summary-ring::after {
+      content: ''; position: absolute; inset: -6px;
+      border-radius: 50%; border: 6px solid transparent;
+      border-top-color: var(--accent); border-right-color: var(--accent);
+    }
+
+    /* AI generation area */
+    .img-drop-zone {
+      border: 2px dashed var(--border); border-radius: 10px; padding: 32px;
+      text-align: center; cursor: pointer; transition: border-color 0.2s;
+    }
+    .img-drop-zone:hover { border-color: var(--primary); }
+    .img-drop-zone.dragover { border-color: var(--accent); background: rgba(0,255,136,0.04); }
+
+    /* Weak topic tag */
+    .weak-tag {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 600;
+      background: rgba(255,71,87,0.1); color: var(--danger); border: 1px solid rgba(255,71,87,0.25);
+      margin: 3px;
+    }
+
+    /* ─── RESPONSIVE MOBILE SIDEBAR ─── */
+    @media (max-width: 768px) {
+      #sidebar { position: fixed; left: -260px; top: 0; bottom: 0; z-index: 50; transition: left 0.3s; }
+      #sidebar.open { left: 0; }
+      #main { padding: 20px 16px; }
+      .mobile-menu-btn { display: flex !important; }
+      #app { flex-direction: column; }
+      #mobile-topbar { display: flex !important; }
+    }
+    .mobile-menu-btn { display: none; }
+    #mobile-topbar { display: none; align-items: center; gap: 12px; padding: 12px 16px; background: var(--bg2); border-bottom: 1px solid var(--border); z-index: 40; }
+
+    /* Exam in-progress full-screen overlay */
+    #exam-overlay {
+      display: none; position: fixed; inset: 0; z-index: 200;
+      background: var(--bg); overflow-y: auto;
+    }
+    #exam-overlay.active { display: block; }
+    .exam-header {
+      position: sticky; top: 0; z-index: 10;
+      background: var(--bg2); border-bottom: 1px solid var(--border);
+      padding: 16px 24px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+    }
+    .exam-body { max-width: 800px; margin: 0 auto; padding: 32px 20px; }
+  </style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════
+     LOADING SCREEN
+══════════════════════════════════════════ -->
+<div id="loading-screen">
+  <div style="font-family:'Syne',sans-serif; font-size:22px; font-weight:800; color:var(--text);">Second Timers</div>
+  <div style="display:flex; gap:6px;">
+    <div class="loading-dot"></div>
+    <div class="loading-dot"></div>
+    <div class="loading-dot"></div>
+  </div>
+  <div style="font-size:12px; color:var(--text-muted); font-family:'Space Mono',monospace;">Initializing portal...</div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     LOGIN SCREEN
+══════════════════════════════════════════ -->
+<div id="login-screen" style="display:none;">
+  <div class="login-card fade-up">
+    <div style="font-size:40px; margin-bottom:16px;">🧪</div>
+    <div style="font-family:'Syne',sans-serif; font-size:24px; font-weight:800; margin-bottom:6px;" id="login-title">Second Timers</div>
+    <div style="font-size:12px; color:var(--text-muted); margin-bottom:32px; font-family:'Space Mono',monospace;" id="login-sub">Clinical Study Portal</div>
+
+    <!-- Email OTP login — step 1: enter email -->
+    <div id="login-step-email">
+      <div style="margin-bottom:12px; text-align:left;">
+        <label style="font-size:11px; font-weight:700; letter-spacing:1px; text-transform:uppercase; color:var(--text-muted); display:block; margin-bottom:6px;" id="login-email-label">Email Address</label>
+        <input id="login-email-input" type="email" placeholder="you@example.com"
+          style="width:100%; background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:11px 14px; font-size:14px; color:var(--text); outline:none; font-family:'IBM Plex Sans',sans-serif; transition:border-color 0.2s;"
+          onfocus="this.style.borderColor='var(--primary)'" onblur="this.style.borderColor='var(--border)'"
+          onkeydown="if(event.key==='Enter') sendOTP()"/>
+      </div>
+      <button class="btn btn-primary" onclick="sendOTP()" style="width:100%; justify-content:center; font-size:14px; padding:12px 24px;" id="login-otp-btn">
+        <span id="login-btn-text">Send Magic Link →</span>
+      </button>
+    </div>
+
+    <!-- Step 2: enter OTP -->
+    <div id="login-step-otp" style="display:none;">
+      <div style="font-size:13px; color:var(--text-muted); margin-bottom:16px; text-align:center;" id="login-otp-sent-msg">
+        📬 Check your email for a 6-digit code
+      </div>
+      <div style="margin-bottom:12px; text-align:left;">
+        <label style="font-size:11px; font-weight:700; letter-spacing:1px; text-transform:uppercase; color:var(--text-muted); display:block; margin-bottom:6px;">6-Digit Code</label>
+        <input id="login-otp-input" type="text" placeholder="123456" maxlength="6" inputmode="numeric"
+          style="width:100%; background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:11px 14px; font-size:22px; color:var(--text); outline:none; font-family:'Space Mono',monospace; letter-spacing:8px; text-align:center; transition:border-color 0.2s;"
+          onfocus="this.style.borderColor='var(--primary)'" onblur="this.style.borderColor='var(--border)'"
+          onkeydown="if(event.key==='Enter') verifyOTP()"/>
+      </div>
+      <button class="btn btn-accent" onclick="verifyOTP()" style="width:100%; justify-content:center; font-size:14px; padding:12px 24px;">
+        Verify & Enter Lab ✓
+      </button>
+      <button class="btn btn-ghost" onclick="resetToEmail()" style="width:100%; justify-content:center; margin-top:8px; font-size:12px;">
+        ← Back / Resend
+      </button>
+    </div>
+
+    <p style="font-size:11px; color:var(--text-muted); margin-top:16px;" id="login-note">Sign in to access your clinical study dashboard</p>
+
+    <div style="margin-top:24px; display:flex; align-items:center; gap:8px; justify-content:center;">
+      <span style="font-size:11px; color:var(--text-muted);" id="theme-login-label">🌙 Night</span>
+      <button class="theme-toggle" onclick="toggleTheme()"></button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     ONBOARDING MODAL (first login)
+══════════════════════════════════════════ -->
+<div id="onboard-modal" class="modal-overlay" style="display:none;">
+  <div class="modal fade-up">
+    <div style="font-size:32px; text-align:center; margin-bottom:12px;">👋</div>
+    <h2 style="font-family:'Syne',sans-serif; font-size:22px; font-weight:800; text-align:center; margin-bottom:6px;" id="ob-title">Welcome to Second Timers!</h2>
+    <p style="font-size:13px; color:var(--text-muted); text-align:center; margin-bottom:28px;" id="ob-sub">Choose a nickname — this is how others will see you.</p>
+
+    <div style="margin-bottom:16px;">
+      <label class="label" id="ob-nick-label">Nickname / Alias</label>
+      <input id="ob-nickname" class="input" type="text" placeholder="e.g. BloodCell99" maxlength="24"/>
+    </div>
+
+    <div style="background:var(--bg3); border:1px solid var(--border); border-radius:8px; padding:14px; margin-bottom:20px; display:flex; align-items:center; gap:12px;">
+      <div style="font-size:24px;">🪪</div>
+      <div>
+        <div style="font-size:11px; color:var(--text-muted);" id="ob-id-label">Your Candidate ID will be:</div>
+        <div id="ob-candidate-id-preview" style="font-family:'Space Mono',monospace; font-size:20px; font-weight:700; color:var(--accent);">—</div>
+      </div>
+    </div>
+
+    <button class="btn btn-accent" style="width:100%; justify-content:center;" onclick="completeOnboarding()" id="ob-btn">
+      Enter the Lab 🚀
+    </button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     EXAM FULL-SCREEN OVERLAY
+══════════════════════════════════════════ -->
+<div id="exam-overlay">
+  <!-- Exam Header -->
+  <div class="exam-header">
+    <div style="flex:1;">
+      <div style="font-family:'Syne',sans-serif; font-size:15px; font-weight:700;" id="exam-title-display">Assessment Lab</div>
+      <div style="font-size:11px; color:var(--text-muted); font-family:'Space Mono',monospace;" id="exam-progress-text">Q 1 / 20</div>
+    </div>
+    <div class="timer-display" id="exam-timer">30:00</div>
+    <button class="btn btn-accent" onclick="confirmSubmitExam()" id="exam-submit-btn">Submit Exam</button>
+  </div>
+
+  <!-- Progress bar -->
+  <div class="progress-bar-bg" style="border-radius:0; height:4px;">
+    <div class="progress-bar-fill" id="exam-progress-bar" style="width:0%"></div>
+  </div>
+
+  <!-- Exam Body -->
+  <div class="exam-body">
+    <!-- Q nav dots -->
+    <div id="q-nav-dots" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:24px;"></div>
+
+    <!-- Single question display -->
+    <div id="question-display"></div>
+
+    <!-- Prev / Next -->
+    <div style="display:flex; justify-content:space-between; margin-top:24px;">
+      <button class="btn btn-ghost" onclick="examPrev()" id="exam-prev-btn">← Previous</button>
+      <button class="btn btn-primary" onclick="examNext()" id="exam-next-btn">Next →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     RESULTS MODAL
+══════════════════════════════════════════ -->
+<div id="results-modal" class="modal-overlay" style="display:none;">
+  <div class="modal fade-up" style="max-width:560px;">
+    <div id="results-modal-content"></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     CONFIRM MODAL
+══════════════════════════════════════════ -->
+<div id="confirm-modal" class="modal-overlay" style="display:none;">
+  <div class="modal fade-up" style="max-width:440px;">
+    <h2 style="font-family:'Syne',sans-serif; font-size:18px; font-weight:700; margin-bottom:12px;" id="confirm-title">Confirm</h2>
+    <p style="font-size:13px; color:var(--text-muted); margin-bottom:24px;" id="confirm-body">Are you sure?</p>
+    <div style="display:flex; gap:10px; justify-content:flex-end;">
+      <button class="btn btn-ghost" onclick="closeConfirm()">Cancel</button>
+      <button class="btn btn-danger" id="confirm-ok-btn">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     MOBILE TOPBAR
+══════════════════════════════════════════ -->
+<div id="mobile-topbar">
+  <button class="mobile-menu-btn btn btn-ghost" style="padding:8px;" onclick="toggleMobileSidebar()">☰</button>
+  <div style="font-family:'Syne',sans-serif; font-weight:700; font-size:15px;">Second Timers</div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     MAIN APP
+══════════════════════════════════════════ -->
+<div id="app" style="display:none;">
+
+  <!-- SIDEBAR -->
+  <div id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-mark">⬡ Clinical Portal</div>
+      <div class="logo-title">Second Timers<br>Study Hub</div>
+    </div>
+
+    <!-- Candidate chip -->
+    <div style="padding:12px 16px; border-bottom:1px solid var(--border);">
+      <div class="candidate-chip">
+        <div class="candidate-avatar" id="sidebar-avatar">ST</div>
+        <div class="candidate-info">
+          <div class="candidate-name" id="sidebar-name">Loading...</div>
+          <div class="candidate-id" id="sidebar-cid">#0000</div>
+        </div>
+        <span class="role-badge role-student" id="sidebar-role-badge">student</span>
+      </div>
+    </div>
+
+    <nav>
+      <div class="nav-section-label" id="nav-label-main" data-en="Main" data-bn="মূল মেনু">Main</div>
+      <div class="nav-item active" onclick="navigate('dashboard', this)" id="nav-dashboard">
+        <span class="nav-icon">📊</span>
+        <span data-en="Dashboard" data-bn="ড্যাশবোর্ড">Dashboard</span>
+      </div>
+      <div class="nav-item" onclick="navigate('assessment', this)" id="nav-assessment">
+        <span class="nav-icon">🧪</span>
+        <span data-en="Assessment Lab" data-bn="মূল্যায়ন ল্যাব">Assessment Lab</span>
+      </div>
+      <div class="nav-item" onclick="navigate('history', this)" id="nav-history">
+        <span class="nav-icon">📋</span>
+        <span data-en="History" data-bn="ইতিহাস">History</span>
+      </div>
+      <div class="nav-item" onclick="navigate('leaderboard', this)" id="nav-leaderboard">
+        <span class="nav-icon">🏆</span>
+        <span data-en="Leaderboard" data-bn="লিডারবোর্ড">Leaderboard</span>
+      </div>
+
+      <!-- Lab Lead only -->
+      <div class="nav-section-label lab-only" id="nav-label-lab" data-en="Lab Lead Zone" data-bn="ল্যাব লিড জোন">Lab Lead Zone</div>
+      <div class="nav-item lab-only" onclick="navigate('submit-questions', this)" id="nav-submit">
+        <span class="nav-icon">✏️</span>
+        <span data-en="Submit Questions" data-bn="প্রশ্ন জমা দিন">Submit Questions</span>
+      </div>
+    </nav>
+
+    <div class="sidebar-bottom">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
+        <div style="display:flex; align-items:center; gap:8px; font-size:11px; color:var(--text-muted);">
+          <span id="theme-label">🌙 Night</span>
+          <button class="theme-toggle" onclick="toggleTheme()"></button>
+        </div>
+        <!-- Language toggle -->
+        <button class="btn btn-ghost" style="padding:5px 10px; font-size:11px;" onclick="toggleLang()" id="lang-btn">বাংলা</button>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <a href="admin.html" class="btn btn-ghost" style="padding:6px 10px; font-size:12px;" id="admin-link" data-en="Admin" data-bn="অ্যাডমিন">Admin</a>
+        <button class="btn btn-ghost" style="padding:6px 10px; font-size:12px;" onclick="signOut()" data-en="Sign Out" data-bn="সাইন আউট">Sign Out</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN CONTENT -->
+  <div id="main">
+
+    <!-- ══ DASHBOARD ══ -->
+    <div id="section-dashboard" class="section active">
+      <div style="margin-bottom:28px; display:flex; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+        <div>
+          <h1 style="font-family:'Syne',sans-serif; font-size:26px; font-weight:800;" id="dash-heading">Dashboard</h1>
+          <p style="font-size:13px; color:var(--text-muted); margin-top:4px;" id="dash-sub">Your clinical study overview</p>
+        </div>
+        <div id="dash-role-display"></div>
+      </div>
+
+      <!-- CANDIDATE CARD -->
+      <div class="card" style="margin-bottom:20px; background:linear-gradient(135deg, rgba(0,123,255,0.08), rgba(0,255,136,0.04)); border-color:rgba(0,123,255,0.3);">
+        <div style="display:flex; align-items:center; gap:20px; flex-wrap:wrap;">
+          <div style="width:64px; height:64px; border-radius:14px; background:linear-gradient(135deg, var(--primary), var(--accent)); display:flex; align-items:center; justify-content:center; font-family:'Space Mono',monospace; font-size:18px; font-weight:700; color:#000; flex-shrink:0;" id="big-avatar">ST</div>
+          <div style="flex:1;">
+            <div style="font-family:'Syne',sans-serif; font-size:22px; font-weight:800;" id="dash-nickname">—</div>
+            <div style="display:flex; align-items:center; gap:10px; margin-top:4px; flex-wrap:wrap;">
+              <span style="font-family:'Space Mono',monospace; font-size:14px; color:var(--text-muted);" id="dash-cid">#0000</span>
+              <span class="role-badge role-student" id="dash-role-badge">student</span>
+            </div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:10px; color:var(--text-muted); text-transform:uppercase; letter-spacing:1px;" id="dash-member-label">Member since</div>
+            <div style="font-family:'Space Mono',monospace; font-size:12px;" id="dash-joined">—</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STATS GRID -->
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:16px; margin-bottom:24px;">
+        <div class="stat-box">
+          <div class="stat-label" id="stat-label-score">Total Score</div>
+          <div class="stat-value" id="dash-total-score">0</div>
+          <div class="stat-sub" id="stat-sub-score">cumulative points</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label" id="stat-label-acc">Accuracy</div>
+          <div class="stat-value" id="dash-accuracy">—%</div>
+          <div class="stat-sub" id="stat-sub-acc">overall accuracy</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label" id="stat-label-exams">Exams Taken</div>
+          <div class="stat-value" id="dash-exams-taken">0</div>
+          <div class="stat-sub" id="stat-sub-exams">total attempts</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label" id="stat-label-rank">Current Rank</div>
+          <div class="stat-value" id="dash-rank">—</div>
+          <div class="stat-sub" id="stat-sub-rank">on leaderboard</div>
+        </div>
+      </div>
+
+      <!-- WEAK TOPICS + BADGES ROW -->
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:20px;">
+        <div class="card">
+          <h3 style="font-family:'Syne',sans-serif; font-size:14px; font-weight:700; margin-bottom:12px;" id="weak-title">⚠️ Weak Topics</h3>
+          <div id="weak-topics-container">
+            <p style="font-size:12px; color:var(--text-muted);" id="weak-empty">Take more exams to identify weak areas.</p>
+          </div>
+        </div>
+        <div class="card">
+          <h3 style="font-family:'Syne',sans-serif; font-size:14px; font-weight:700; margin-bottom:12px;" id="badge-title">🏅 Badges</h3>
+          <div id="badges-container" style="display:flex; flex-wrap:wrap; gap:8px;">
+            <p style="font-size:12px; color:var(--text-muted);" id="badge-empty">No badges yet. Keep grinding!</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- RECENT ACTIVITY -->
+      <div class="card">
+        <h3 style="font-family:'Syne',sans-serif; font-size:14px; font-weight:700; margin-bottom:16px;" id="recent-title">📈 Recent Activity</h3>
+        <div id="recent-activity">
+          <p style="font-size:13px; color:var(--text-muted);" id="no-activity">No exam history yet.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ ASSESSMENT LAB ══ -->
+    <div id="section-assessment" class="section">
+      <div style="margin-bottom:28px;">
+        <h1 style="font-family:'Syne',sans-serif; font-size:26px; font-weight:800;" id="assess-heading">Assessment Lab</h1>
+        <p style="font-size:13px; color:var(--text-muted); margin-top:4px;" id="assess-sub">Take the current active exam</p>
+      </div>
+
+      <!-- No exam -->
+      <div id="no-exam-card" class="card" style="text-align:center; padding:64px; display:none;">
+        <div style="font-size:56px; margin-bottom:16px;">🔬</div>
+        <h3 style="font-family:'Syne',sans-serif; font-size:18px; font-weight:700; margin-bottom:8px;" id="no-exam-title">No Active Exam</h3>
+        <p style="font-size:13px; color:var(--text-muted);" id="no-exam-body">There's no exam available right now. Check back later or contact your Lab Lead.</p>
+      </div>
+
+      <!-- Already submitted -->
+      <div id="already-submitted-card" class="card" style="text-align:center; padding:64px; display:none; background:rgba(0,255,136,0.04); border-color:rgba(0,255,136,0.25);">
+        <div style="font-size:56px; margin-bottom:16px;">✅</div>
+        <h3 style="font-family:'Syne',sans-serif; font-size:18px; font-weight:700; margin-bottom:8px; color:var(--accent);" id="already-sub-title">Exam Submitted!</h3>
+        <p style="font-size:13px; color:var(--text-muted); margin-bottom:20px;" id="already-sub-body">You've already submitted this exam. Your results are in History.</p>
+        <button class="btn btn-accent" onclick="navigate('history', document.getElementById('nav-history'))" id="view-results-btn">View Results</button>
+      </div>
+
+      <!-- Active exam card -->
+      <div id="active-exam-card" style="display:none;">
+        <div class="card" style="margin-bottom:16px; background:rgba(0,255,136,0.04); border-color:rgba(0,255,136,0.3);">
+          <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+            <div>
+              <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+                <div style="width:8px; height:8px; border-radius:50%; background:var(--accent); box-shadow:0 0 8px var(--accent);"></div>
+                <span style="font-size:12px; color:var(--accent); font-weight:700; text-transform:uppercase; letter-spacing:1px;" id="exam-live-label">LIVE</span>
+              </div>
+              <h2 style="font-family:'Syne',sans-serif; font-size:20px; font-weight:800;" id="exam-card-title">Weekly Assessment</h2>
+              <p style="font-size:13px; color:var(--text-muted); margin-top:4px;" id="exam-card-meta">—</p>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-family:'Space Mono',monospace; font-size:28px; font-weight:700; color:var(--accent);" id="exam-card-time">30</div>
+              <div style="font-size:11px; color:var(--text-muted);" id="exam-time-label">minutes</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Rules -->
+        <div class="card" style="margin-bottom:20px;">
+          <h3 style="font-family:'Syne',sans-serif; font-size:14px; font-weight:700; margin-bottom:12px;" id="rules-title">📋 Exam Rules</h3>
+          <ul style="list-style:none; display:flex; flex-direction:column; gap:8px;">
+            <li style="display:flex; align-items:flex-start; gap:10px; font-size:13px;"><span style="color:var(--accent); flex-shrink:0;">✓</span> <span id="rule1">You can navigate back and forth between questions.</span></li>
+            <li style="display:flex; align-items:flex-start; gap:10px; font-size:13px;"><span style="color:var(--danger); flex-shrink:0;">✗</span> <span id="rule2">Once you select an answer, you cannot change it.</span></li>
+            <li style="display:flex; align-items:flex-start; gap:10px; font-size:13px;"><span style="color:var(--warn); flex-shrink:0;">⏱</span> <span id="rule3">The exam auto-submits when time runs out.</span></li>
+            <li style="display:flex; align-items:flex-start; gap:10px; font-size:13px;"><span style="color:var(--primary); flex-shrink:0;">🎲</span> <span id="rule4">Each student receives a unique random set of questions.</span></li>
+          </ul>
+        </div>
+
+        <button class="btn btn-accent btn-lg" onclick="startExam()" style="width:100%; justify-content:center;" id="start-exam-btn">
+          🚀 Start Exam
+        </button>
+      </div>
+    </div>
+
+    <!-- ══ HISTORY ══ -->
+    <div id="section-history" class="section">
+      <div style="margin-bottom:28px;">
+        <h1 style="font-family:'Syne',sans-serif; font-size:26px; font-weight:800;" id="hist-heading">Exam History</h1>
+        <p style="font-size:13px; color:var(--text-muted); margin-top:4px;" id="hist-sub">All your past results</p>
+      </div>
+      <div id="history-list">
+        <div class="card" style="text-align:center; padding:48px;">
+          <p style="font-size:13px; color:var(--text-muted);" id="hist-loading">Loading history...</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ LEADERBOARD ══ -->
+    <div id="section-leaderboard" class="section">
+      <div style="margin-bottom:28px;">
+        <h1 style="font-family:'Syne',sans-serif; font-size:26px; font-weight:800;" id="lb-heading">Leaderboard</h1>
+        <p style="font-size:13px; color:var(--text-muted); margin-top:4px;" id="lb-sub">Rankings based on performance</p>
+      </div>
+
+      <!-- Tab bar -->
+      <div class="tab-bar">
+        <button class="tab-btn active" onclick="switchLbTab('weekly', this)" id="lb-tab-weekly" data-en="Weekly" data-bn="সাপ্তাহিক">Weekly</button>
+        <button class="tab-btn" onclick="switchLbTab('alltime', this)" id="lb-tab-alltime" data-en="All-Time" data-bn="সর্বকালীন">All-Time</button>
+      </div>
+
+      <div id="lb-weekly" class="tab-panel active">
+        <div id="lb-weekly-list"><p style="font-size:13px; color:var(--text-muted);">Loading...</p></div>
+      </div>
+      <div id="lb-alltime" class="tab-panel">
+        <div id="lb-alltime-list"><p style="font-size:13px; color:var(--text-muted);">Loading...</p></div>
+      </div>
+    </div>
+
+    <!-- ══ SUBMIT QUESTIONS (Lab Lead Only) ══ -->
+    <div id="section-submit-questions" class="section">
+      <div style="margin-bottom:28px;">
+        <h1 style="font-family:'Syne',sans-serif; font-size:26px; font-weight:800;" id="sq-heading">Submit Questions</h1>
+        <p style="font-size:13px; color:var(--text-muted); margin-top:4px;" id="sq-sub">Add questions to the exam pool for next assessment</p>
+      </div>
+
+      <!-- Input method selector -->
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:24px;">
+        <div class="card" id="sq-method-manual-card" style="cursor:pointer; border-color:var(--accent); background:rgba(0,255,136,0.04);" onclick="selectSQMethod('manual')">
+          <div style="font-size:24px; margin-bottom:8px;">📝</div>
+          <h4 style="font-family:'Syne',sans-serif; font-weight:700; margin-bottom:4px;" id="sq-m-title">Ready-Made</h4>
+          <p style="font-size:12px; color:var(--text-muted);" id="sq-m-sub">Paste pre-written questions in standard format</p>
+        </div>
+        <div class="card" id="sq-method-ai-card" style="cursor:pointer;" onclick="selectSQMethod('ai')">
+          <div style="font-size:24px; margin-bottom:8px;">🤖</div>
+          <h4 style="font-family:'Syne',sans-serif; font-weight:700; margin-bottom:4px;" id="sq-ai-title">AI Generation</h4>
+          <p style="font-size:12px; color:var(--text-muted);" id="sq-ai-sub">Use Gemini AI to generate MCQs from text or image</p>
+        </div>
+      </div>
+
+      <!-- MANUAL INPUT -->
+      <div id="sq-panel-manual">
+        <div class="card" style="margin-bottom:16px;">
+          <h3 style="font-family:'Syne',sans-serif; font-size:14px; font-weight:700; margin-bottom:8px;" id="sq-format-title">Input Format</h3>
+          <pre style="font-size:11px; color:var(--text-muted); background:var(--bg3); padding:12px; border-radius:6px; overflow-x:auto; line-height:1.6;">Q: হৃদপিন্ডের কোন প্রকোষ্ঠ থেকে মহাধমনী বের হয়?
+A. ডান অলিন্দ
+B. বাম অলিন্দ
+C. ডান নিলয়
+D. বাম নিলয়
+Answer: D
+
+Q: Next question here...
+A. ...
+</pre>
+        </div>
+
+        <div class="card" style="margin-bottom:16px;">
+          <label class="label" id="sq-paste-label">Paste your questions</label>
+          <textarea id="sq-manual-input" class="input" rows="14" placeholder="Q: প্রশ্ন এখানে লিখুন...&#10;A. বিকল্প এক&#10;B. বিকল্প দুই&#10;C. বিকল্প তিন&#10;D. বিকল্প চার&#10;Answer: B"></textarea>
+          <div style="display:flex; gap:10px; align-items:center; margin-top:12px;">
+            <button class="btn btn-primary" onclick="parseManualQuestions()" id="sq-parse-btn">Parse Questions</button>
+            <span id="sq-parse-count" style="font-size:13px; color:var(--accent);"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- AI GENERATION -->
+      <div id="sq-panel-ai" style="display:none;">
+        <div class="card" style="margin-bottom:16px;">
+          <h3 style="font-family:'Syne',sans-serif; font-size:14px; font-weight:700; margin-bottom:16px;" id="sq-ai-heading">AI Question Generator</h3>
+
+          <!-- Tab: Text vs Image -->
+          <div style="display:flex; gap:8px; margin-bottom:16px;">
+            <button class="btn btn-primary" id="ai-text-tab" onclick="selectAiInput('text')" style="font-size:12px; padding:7px 14px;" id="ai-tab-text">📝 Text Input</button>
+            <button class="btn btn-ghost" id="ai-img-tab" onclick="selectAiInput('image')" style="font-size:12px; padding:7px 14px;" id="ai-tab-img">🖼️ Image Upload</button>
+          </div>
+
+          <!-- Text input panel -->
+          <div id="ai-text-panel">
+            <label class="label" id="ai-text-label">Paste study material or topic</label>
+            <textarea id="ai-text-input" class="input" rows="8" placeholder="Paste any medical text, notes, or describe a topic... (English or Bangla)"></textarea>
+          </div>
+
+          <!-- Image input panel -->
+          <div id="ai-img-panel" style="display:none;">
+            <div class="img-drop-zone" id="img-drop-zone" onclick="document.getElementById('ai-img-input').click()">
+              <div style="font-size:32px; margin-bottom:8px;">📷</div>
+              <p style="font-size:13px; font-weight:600;" id="img-drop-text">Click to upload or drag & drop</p>
+              <p style="font-size:11px; color:var(--text-muted);" id="img-drop-sub">PNG, JPG, JPEG · Medical notes, textbook pages</p>
+            </div>
+            <input type="file" id="ai-img-input" accept="image/*" style="display:none;" onchange="handleImgUpload(event)"/>
+            <div id="img-preview-container" style="display:none; margin-top:12px;">
+              <img id="img-preview" style="max-width:100%; max-height:300px; border-radius:8px; border:1px solid var(--border);"/>
+              <button class="btn btn-ghost" style="font-size:11px; padding:5px 10px; margin-top:8px;" onclick="clearImg()">Remove Image</button>
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:12px; margin-bottom:16px;">
+            <div>
+              <label class="label" id="ai-count-label">Questions to Generate</label>
+              <input id="ai-gen-count" class="input" type="number" value="10" min="5" max="20"/>
+            </div>
+            <div>
+              <label class="label" id="ai-lang-label">Output Language</label>
+              <select id="ai-out-lang" class="input">
+                <option value="bangla">Bangla (বাংলা)</option>
+                <option value="english">English</option>
+                <option value="mixed">Mixed</option>
+              </select>
+            </div>
+          </div>
+
+          <button class="btn btn-primary" onclick="generateAIQuestions()" id="ai-gen-btn" style="margin-bottom:12px;">
+            ✨ Generate with Gemini
+          </button>
+          <span id="ai-gen-loading" style="display:none; font-size:12px; color:var(--accent); margin-left:10px;">⚡ Generating MCQs...</span>
+        </div>
+      </div>
+
+      <!-- PARSED/GENERATED PREVIEW -->
+      <div id="sq-preview-section" style="display:none;">
+        <div class="card" style="margin-bottom:16px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:16px;">
+            <h3 style="font-family:'Syne',sans-serif; font-size:14px; font-weight:700;" id="sq-preview-title">Question Preview</h3>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span id="sq-preview-count" style="font-size:12px; color:var(--accent); font-family:'Space Mono',monospace;"></span>
+              <button class="btn btn-ghost" style="font-size:11px; padding:5px 10px;" onclick="clearPreview()" id="sq-clear-btn">Clear</button>
+            </div>
+          </div>
+          <div id="sq-preview-list" style="max-height:500px; overflow-y:auto;"></div>
+        </div>
+
+        <div class="card" style="background:rgba(0,255,136,0.04); border-color:rgba(0,255,136,0.25);">
+          <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+            <div>
+              <h3 style="font-family:'Syne',sans-serif; font-size:14px; font-weight:700;" id="sq-submit-title">Submit to Pool</h3>
+              <p style="font-size:12px; color:var(--text-muted); margin-top:4px;" id="sq-submit-sub">These questions will be reviewed and included in the next exam.</p>
+            </div>
+            <button class="btn btn-accent" onclick="submitQuestionsToPool()" id="sq-submit-btn">Submit to Pool 🚀</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Previous submissions -->
+      <div style="margin-top:24px;">
+        <h3 style="font-family:'Syne',sans-serif; font-size:14px; font-weight:700; margin-bottom:12px;" id="sq-prev-title">Your Previous Submissions</h3>
+        <div id="sq-prev-list">
+          <p style="font-size:13px; color:var(--text-muted);">Loading...</p>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /main -->
+</div><!-- /app -->
+
+<!-- TOAST -->
+<div id="toast-container"></div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SCRIPTS
+═══════════════════════════════════════════════════════════ -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+// ╔══════════════════════════════════════════╗
+// ║  CONFIGURATION — PASTE YOUR KEYS HERE    ║
+// ╚══════════════════════════════════════════╝
+const SUPABASE_URL     = 'https://fgtvfxprngywbbnnmvbx.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZndHZmeHBybmd5d2Jibm5tdmJ4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzcxODgwNzIsImV4cCI6MjA5Mjc2NDA3Mn0.JekxyIFP-klbQxTho_4YFmamWvi-5TRmF4GUH8J4BJM';
+const GEMINI_API_KEY   = 'AIzaSyCQMlnLfwwneechTQBG3ryy1CCWEcOReAo';
+
+const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+// ─── GLOBAL STATE ───
+let currentUser    = null;   // Supabase auth user
+let currentProfile = null;   // profiles row
+let activeExam     = null;   // current active exam from DB
+let examAnswers    = {};     // { qIndex: 'A' | 'B' | 'C' | 'D' }
+let examQuestions  = [];     // random subset assigned to this user
+let examStartTime  = null;
+let examTimerInterval = null;
+let currentQIndex  = 0;
+let sqParsedQs     = [];     // Lab lead parsed questions
+let sqAIQs         = [];     // Lab lead AI-generated questions
+let sqMethod       = 'manual';
+let aiInputMode    = 'text';
+let uploadedImgB64 = null;
+let currentLang    = 'en';   // 'en' | 'bn'
+
+// ═══════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════
+
+async function init() {
+  // Apply saved theme
+  const savedTheme = localStorage.getItem('theme') || 'dark';
+  document.documentElement.setAttribute('data-theme', savedTheme);
+  updateThemeLabels();
+
+  // Apply saved language
+  currentLang = localStorage.getItem('lang') || 'en';
+  applyLang();
+
+  try {
+    const { data: { session }, error } = await supabase.auth.getSession();
+
+    if (error) throw error;
+
+    if (!session?.user) {
+      showLoginScreen();
+      return;
+    }
+
+    currentUser = session.user;
+    await afterAuth();
+  } catch (err) {
+    console.error('Init error:', err);
+    // Show login screen as fallback — never stay stuck on loader
+    hideLoading();
+    document.getElementById('login-screen').style.display = 'flex';
+    applyLangToLogin();
+    // Show visible error hint
+    const note = document.getElementById('login-note');
+    if (note) note.textContent = 'Connection error — check Supabase setup or run schema.sql first.';
+    note.style.color = 'var(--danger)';
+  }
+}
+
+async function afterAuth() {
+  try {
+    // Check if profile exists
+    const { data: profile, error } = await supabase
+      .from('profiles').select('*').eq('id', currentUser.id).single();
+
+    // PGRST116 = row not found, which is fine (first login)
+    if (error && error.code !== 'PGRST116') throw error;
+
+  if (!profile) {
+    // First time — show onboarding
+    const newId = await generateCandidateId();
+    document.getElementById('ob-candidate-id-preview').textContent = '#' + newId;
+    document.getElementById('ob-candidate-id-preview').dataset.id = newId;
+    hideLoading();
+    document.getElementById('onboard-modal').style.display = 'flex';
+    return;
+  }
+
+  currentProfile = profile;
+  await showApp();
+  } catch (err) {
+    console.error('afterAuth error:', err);
+    hideLoading();
+    document.getElementById('login-screen').style.display = 'flex';
+    applyLangToLogin();
+    const note = document.getElementById('login-note');
+    if (note) { note.textContent = 'Error: ' + (err.message || 'Check console for details.'); note.style.color = 'var(--danger)'; }
+  }
+}
+
+async function generateCandidateId() {
+  // Generate unique 4-digit ID
+  let newId, exists = true;
+  while (exists) {
+    newId = String(Math.floor(1000 + Math.random() * 9000));
+    const { data } = await supabase.from('profiles').select('candidate_id').eq('candidate_id', newId);
+    exists = data && data.length > 0;
+  }
+  return newId;
+}
+
+async function completeOnboarding() {
+  const nickname = document.getElementById('ob-nickname').value.trim();
+  if (!nickname) { toast(currentLang === 'bn' ? 'নিকনেম দিন!' : 'Please enter a nickname!', 'error'); return; }
+
+  const candidateId = document.getElementById('ob-candidate-id-preview').dataset.id;
+
+  const { error } = await supabase.from('profiles').insert({
+    id: currentUser.id,
+    candidate_id: candidateId,
+    nickname: nickname,
+    role: 'student'
+  });
+
+  if (error) { toast('Error: ' + error.message, 'error'); return; }
+
+  document.getElementById('onboard-modal').style.display = 'none';
+  const { data: profile } = await supabase.from('profiles').select('*').eq('id', currentUser.id).single();
+  currentProfile = profile;
+  await showApp();
+}
+
+async function showApp() {
+  hideLoading();
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'flex';
+
+  updateSidebar();
+  applyRoleVisibility();
+  await loadDashboard();
+  await loadActiveExam();
+}
+
+function showLoginScreen() {
+  hideLoading();
+  document.getElementById('login-screen').style.display = 'flex';
+  applyLangToLogin();
+}
+
+function hideLoading() {
+  document.getElementById('loading-screen').style.display = 'none';
+}
+
+// ═══════════════════════════════════════════════════
+// AUTH
+// ═══════════════════════════════════════════════════
+
+// ── EMAIL OTP AUTH ──────────────────────────────
+let otpEmail = '';
+
+async function sendOTP() {
+  const email = document.getElementById('login-email-input').value.trim();
+  if (!email || !email.includes('@')) { toast('Enter a valid email address.', 'error'); return; }
+
+  const btn = document.getElementById('login-otp-btn');
+  btn.disabled = true;
+  btn.querySelector('#login-btn-text').textContent = 'Sending...';
+
+  const { error } = await supabase.auth.signInWithOtp({
+    email,
+    options: { shouldCreateUser: true }
+  });
+
+  btn.disabled = false;
+  btn.querySelector('#login-btn-text').textContent = 'Send Magic Link →';
+
+  if (error) { toast('Error: ' + error.message, 'error'); return; }
+
+  otpEmail = email;
+  document.getElementById('login-otp-sent-msg').textContent = '📬 Code sent to ' + email;
+  document.getElementById('login-step-email').style.display = 'none';
+  document.getElementById('login-step-otp').style.display = 'block';
+  toast('Check your email for the 6-digit code!', 'success');
+}
+
+async function verifyOTP() {
+  const token = document.getElementById('login-otp-input').value.trim();
+  if (token.length !== 6) { toast('Enter the 6-digit code from your email.', 'error'); return; }
+
+  const { data, error } = await supabase.auth.verifyOtp({
+    email: otpEmail,
+    token,
+    type: 'email'
+  });
+
+  if (error) { toast('Invalid or expired code. Try again.', 'error'); return; }
+
+  if (data?.session?.user) {
+    currentUser = data.session.user;
+    await afterAuth();
+  }
+}
+
+function resetToEmail() {
+  document.getElementById('login-step-otp').style.display = 'none';
+  document.getElementById('login-step-email').style.display = 'block';
+  document.getElementById('login-otp-input').value = '';
+}
+
+async function signOut() {
+  await supabase.auth.signOut();
+  window.location.reload();
+}
+
+// Handle session persistence across page reloads
+supabase.auth.onAuthStateChange(async (event, session) => {
+  if (event === 'SIGNED_IN' && session?.user && !currentUser) {
+    currentUser = session.user;
+    await afterAuth();
+  }
+});
+
+// ═══════════════════════════════════════════════════
+// SIDEBAR + UI SETUP
+// ═══════════════════════════════════════════════════
+
+function updateSidebar() {
+  if (!currentProfile) return;
+  const initials = currentProfile.nickname?.slice(0, 2).toUpperCase() || 'ST';
+  const id = '#' + currentProfile.candidate_id;
+
+  document.getElementById('sidebar-avatar').textContent = initials;
+  document.getElementById('sidebar-name').textContent = currentProfile.nickname;
+  document.getElementById('sidebar-cid').textContent = id;
+  document.getElementById('big-avatar').textContent = initials;
+  document.getElementById('dash-nickname').textContent = currentProfile.nickname;
+  document.getElementById('dash-cid').textContent = id;
+
+  // Role badges
+  const role = currentProfile.role;
+  const roleEl = document.getElementById('sidebar-role-badge');
+  roleEl.textContent = role.replace('_', ' ');
+  roleEl.className = 'role-badge role-' + role;
+
+  const dashRoleEl = document.getElementById('dash-role-badge');
+  dashRoleEl.textContent = role.replace('_', ' ');
+  dashRoleEl.className = 'role-badge role-' + role;
+
+  document.getElementById('dash-joined').textContent = new Date(currentUser.created_at).toLocaleDateString();
+}
+
+function applyRoleVisibility() {
+  const isLabLead = currentProfile?.role === 'lab_lead' || currentProfile?.role === 'admin';
+  document.querySelectorAll('.lab-only').forEach(el => {
+    el.style.display = isLabLead ? 'flex' : 'none';
+  });
+  // Admin link only for admins
+  if (currentProfile?.role !== 'admin') {
+    document.getElementById('admin-link').style.display = 'none';
+  }
+}
+
+// ═══════════════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════════════
+
+function navigate(section, el) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const sec = document.getElementById('section-' + section);
+  if (sec) sec.classList.add('active');
+  if (el) el.classList.add('active');
+
+  const loaders = {
+    dashboard: loadDashboard,
+    assessment: loadAssessmentSection,
+    history: loadHistory,
+    leaderboard: loadLeaderboard,
+    'submit-questions': loadSubmitQuestionsSection
+  };
+  if (loaders[section]) loaders[section]();
+
+  // Close mobile sidebar
+  document.getElementById('sidebar').classList.remove('open');
+}
+
+function toggleMobileSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+}
+
+// ═══════════════════════════════════════════════════
+// DASHBOARD
+// ═══════════════════════════════════════════════════
+
+async function loadDashboard() {
+  if (!currentProfile) return;
+
+  // Fetch all user results
+  const { data: results } = await supabase
+    .from('results')
+    .select('*, exams(label, created_at)')
+    .eq('user_id', currentProfile.id)
+    .order('created_at', { ascending: false });
+
+  const totalScore = (results || []).reduce((s, r) => s + (r.score || 0), 0);
+  const totalCorrect = (results || []).reduce((s, r) => s + (r.correct_count || 0), 0);
+  const totalQs = (results || []).reduce((s, r) => s + (r.total_questions || 0), 0);
+  const accuracy = totalQs > 0 ? Math.round((totalCorrect / totalQs) * 100) : 0;
+  const examsTaken = (results || []).length;
+
+  document.getElementById('dash-total-score').textContent = totalScore;
+  document.getElementById('dash-accuracy').textContent = accuracy + '%';
+  document.getElementById('dash-exams-taken').textContent = examsTaken;
+  document.getElementById('dash-accuracy').style.color = accuracy >= 70 ? 'var(--accent)' : accuracy >= 50 ? 'var(--warn)' : 'var(--danger)';
+
+  // Rank
+  const { data: allResults } = await supabase
+    .from('results')
+    .select('user_id, score')
+    .order('score', { ascending: false });
+
+  // Aggregate by user
+  const userScores = {};
+  (allResults || []).forEach(r => {
+    if (!userScores[r.user_id]) userScores[r.user_id] = 0;
+    userScores[r.user_id] += r.score || 0;
+  });
+  const sorted = Object.entries(userScores).sort((a, b) => b[1] - a[1]);
+  const rankIdx = sorted.findIndex(([uid]) => uid === currentProfile.id);
+  document.getElementById('dash-rank').textContent = rankIdx >= 0 ? '#' + (rankIdx + 1) : '—';
+
+  // Recent activity
+  const recentContainer = document.getElementById('recent-activity');
+  if (!results || !results.length) {
+    recentContainer.innerHTML = `<p style="font-size:13px; color:var(--text-muted);">${currentLang === 'bn' ? 'এখনো কোনো পরীক্ষা দেননি।' : 'No exam history yet.'}</p>`;
+  } else {
+    recentContainer.innerHTML = results.slice(0, 5).map(r => {
+      const acc = r.total_questions > 0 ? Math.round((r.correct_count / r.total_questions) * 100) : 0;
+      const ms = r.submission_time || 0;
+      const mins = Math.floor(ms / 60000);
+      const secs = Math.floor((ms % 60000) / 1000);
+      return `
+        <div style="display:flex; align-items:center; gap:16px; padding:12px 0; border-bottom:1px solid var(--border);">
+          <div style="flex:1;">
+            <div style="font-size:13px; font-weight:600;">${r.exams?.label || 'Assessment'}</div>
+            <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">${new Date(r.created_at).toLocaleDateString()}</div>
+          </div>
+          <div style="font-family:'Space Mono',monospace; font-size:13px; font-weight:700;">${r.score}/${r.total_questions}</div>
+          <div style="font-size:13px; font-weight:700; color:${acc >= 70 ? 'var(--accent)' : acc >= 50 ? 'var(--warn)' : 'var(--danger)'};">${acc}%</div>
+          <div style="font-size:11px; color:var(--text-muted); font-family:'Space Mono',monospace;">${mins}m${secs}s</div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // Badges
+  renderBadges(results || [], accuracy);
+}
+
+function renderBadges(results, accuracy) {
+  const badges = [];
+  if (currentProfile.role === 'lab_lead') badges.push({ icon: '🔬', label: 'Lab Lead', color: 'var(--accent)' });
+  if (currentProfile.role === 'admin') badges.push({ icon: '🛡️', label: 'Admin', color: 'var(--danger)' });
+  if (accuracy >= 90) badges.push({ icon: '🎯', label: 'Accuracy King', color: 'var(--warn)' });
+  if (results.length >= 5) badges.push({ icon: '📚', label: '5 Exams', color: 'var(--primary)' });
+  if (results.length >= 10) badges.push({ icon: '🏆', label: '10 Exams', color: 'gold' });
+
+  const container = document.getElementById('badges-container');
+  if (!badges.length) {
+    container.innerHTML = `<p style="font-size:12px; color:var(--text-muted);">${currentLang === 'bn' ? 'এখনো কোনো ব্যাজ নেই।' : 'No badges yet. Keep grinding!'}</p>`;
+  } else {
+    container.innerHTML = badges.map(b => `
+      <div style="display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border-radius:20px; background:rgba(255,255,255,0.06); border:1px solid var(--border); font-size:12px; font-weight:600; color:${b.color};">
+        ${b.icon} ${b.label}
+      </div>
+    `).join('');
+  }
+}
+
+// ═══════════════════════════════════════════════════
+// ACTIVE EXAM LOAD
+// ═══════════════════════════════════════════════════
+
+async function loadActiveExam() {
+  const { data: exam } = await supabase
+    .from('exams').select('*').eq('is_active', true).limit(1).single();
+  activeExam = exam || null;
+}
+
+async function loadAssessmentSection() {
+  await loadActiveExam();
+
+  document.getElementById('no-exam-card').style.display = 'none';
+  document.getElementById('already-submitted-card').style.display = 'none';
+  document.getElementById('active-exam-card').style.display = 'none';
+
+  if (!activeExam) {
+    document.getElementById('no-exam-card').style.display = 'block';
+    return;
+  }
+
+  // Check if already submitted
+  const { data: existing } = await supabase
+    .from('results')
+    .select('id')
+    .eq('user_id', currentProfile.id)
+    .eq('exam_id', activeExam.id)
+    .limit(1).single();
+
+  if (existing) {
+    document.getElementById('already-submitted-card').style.display = 'block';
+    return;
+  }
+
+  // Show active exam card
+  document.getElementById('active-exam-card').style.display = 'block';
+  document.getElementById('exam-card-title').textContent = activeExam.label || 'Weekly Assessment';
+  document.getElementById('exam-card-time').textContent = activeExam.time_limit || 30;
+  document.getElementById('exam-card-meta').textContent =
+    `${activeExam.question_count} ${currentLang === 'bn' ? 'টি প্রশ্ন' : 'questions'} · ${activeExam.time_limit} ${currentLang === 'bn' ? 'মিনিট' : 'minutes'}`;
+}
+
+// ═══════════════════════════════════════════════════
+// EXAM FLOW
+// ═══════════════════════════════════════════════════
+
+async function startExam() {
+  if (!activeExam) { toast('No active exam!', 'error'); return; }
+
+  // Randomize questions for this user
+  const pool = activeExam.question_pool || [];
+  const count = Math.min(activeExam.question_count || 20, pool.length);
+  const shuffled = [...pool].sort(() => Math.random() - 0.5);
+  examQuestions = shuffled.slice(0, count);
+  examAnswers = {};
+  currentQIndex = 0;
+  examStartTime = Date.now();
+
+  // Launch exam overlay
+  document.getElementById('exam-overlay').classList.add('active');
+  document.getElementById('exam-title-display').textContent = activeExam.label || 'Assessment';
+
+  renderQNavDots();
+  renderCurrentQuestion();
+  startExamTimer();
+}
+
+function renderQNavDots() {
+  const container = document.getElementById('q-nav-dots');
+  container.innerHTML = examQuestions.map((_, i) => {
+    const answered = examAnswers[i] !== undefined;
+    const current = i === currentQIndex;
+    const cls = current ? 'current' : answered ? 'answered' : '';
+    return `<div class="q-nav-dot ${cls}" onclick="jumpToQ(${i})">${i + 1}</div>`;
+  }).join('');
+}
+
+function renderCurrentQuestion() {
+  const q = examQuestions[currentQIndex];
+  if (!q) return;
+
+  const total = examQuestions.length;
+  const answered = Object.keys(examAnswers).length;
+  const pct = (answered / total) * 100;
+
+  document.getElementById('exam-progress-text').textContent = `Q ${currentQIndex + 1} / ${total}`;
+  document.getElementById('exam-progress-bar').style.width = pct + '%';
+
+  const keys = ['A', 'B', 'C', 'D'];
+  const userAnswer = examAnswers[currentQIndex];
+  const isAnswered = userAnswer !== undefined;
+
+  document.getElementById('question-display').innerHTML = `
+    <div class="question-card ${isAnswered ? 'answered' : ''}">
+      <div style="font-size:11px; font-family:'Space Mono',monospace; color:var(--text-muted); margin-bottom:10px;">Q ${currentQIndex + 1} / ${total}</div>
+      <div style="font-size:16px; font-weight:600; line-height:1.6; margin-bottom:20px;">${q.question}</div>
+      <div>
+        ${(q.options || []).map((opt, i) => {
+          let cls = '';
+          if (isAnswered) {
+            if (keys[i] === userAnswer) cls = 'selected';
+          }
+          return `
+            <button class="option-btn ${cls}" ${isAnswered ? 'disabled' : ''} onclick="selectAnswer(${currentQIndex}, '${keys[i]}')">
+              <div class="option-key">${keys[i]}</div>
+              <span>${opt}</span>
+            </button>
+          `;
+        }).join('')}
+      </div>
+      ${isAnswered ? `<div style="margin-top:12px; font-size:12px; color:var(--text-muted);">✓ Answer locked in as <strong style="color:var(--primary);">${userAnswer}</strong></div>` : ''}
+    </div>
+  `;
+
+  document.getElementById('exam-prev-btn').disabled = currentQIndex === 0;
+  document.getElementById('exam-next-btn').textContent = currentQIndex === examQuestions.length - 1 ? 'Finish →' : 'Next →';
+
+  renderQNavDots();
+}
+
+function selectAnswer(qIdx, key) {
+  if (examAnswers[qIdx] !== undefined) return; // locked
+  examAnswers[qIdx] = key;
+  renderCurrentQuestion();
+  renderQNavDots();
+}
+
+function jumpToQ(idx) {
+  currentQIndex = idx;
+  renderCurrentQuestion();
+}
+
+function examPrev() {
+  if (currentQIndex > 0) { currentQIndex--; renderCurrentQuestion(); }
+}
+
+function examNext() {
+  if (currentQIndex < examQuestions.length - 1) {
+    currentQIndex++;
+    renderCurrentQuestion();
+  } else {
+    confirmSubmitExam();
+  }
+}
+
+function startExamTimer() {
+  const totalMs = (activeExam.time_limit || 30) * 60 * 1000;
+  clearInterval(examTimerInterval);
+
+  examTimerInterval = setInterval(() => {
+    const elapsed = Date.now() - examStartTime;
+    const remaining = totalMs - elapsed;
+
+    if (remaining <= 0) {
+      clearInterval(examTimerInterval);
+      toast(currentLang === 'bn' ? 'সময় শেষ! স্বয়ংক্রিয়ভাবে জমা হচ্ছে...' : 'Time up! Auto-submitting...', 'error');
+      submitExam();
+      return;
+    }
+
+    const mins = Math.floor(remaining / 60000);
+    const secs = Math.floor((remaining % 60000) / 1000);
+    const display = String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
+
+    const timerEl = document.getElementById('exam-timer');
+    timerEl.textContent = display;
+    timerEl.className = 'timer-display';
+    if (remaining < 60000) timerEl.classList.add('danger');
+    else if (remaining < 5 * 60000) timerEl.classList.add('warning');
+  }, 500);
+}
+
+function confirmSubmitExam() {
+  const answered = Object.keys(examAnswers).length;
+  const total = examQuestions.length;
+  showConfirm(
+    currentLang === 'bn' ? 'পরীক্ষা জমা দিবেন?' : 'Submit Exam?',
+    currentLang === 'bn'
+      ? `আপনি ${answered}/${total} টি প্রশ্নের উত্তর দিয়েছেন। জমা দেওয়ার পরে পরিবর্তন করা যাবে না।`
+      : `You answered ${answered}/${total} questions. This cannot be undone.`,
+    submitExam
+  );
+}
+
+async function submitExam() {
+  clearInterval(examTimerInterval);
+
+  const submissionTimeMs = Date.now() - examStartTime;
+  let score = 0;
+  let correctCount = 0;
+
+  examQuestions.forEach((q, i) => {
+    const userAns = examAnswers[i];
+    if (userAns && userAns === q.answer) {
+      score++;
+      correctCount++;
+    }
+  });
+
+  const { error } = await supabase.from('results').insert({
+    user_id: currentProfile.id,
+    exam_id: activeExam.id,
+    score: score,
+    correct_count: correctCount,
+    total_questions: examQuestions.length,
+    answers: examAnswers,
+    submission_time: submissionTimeMs
+  });
+
+  document.getElementById('exam-overlay').classList.remove('active');
+  closeConfirm();
+
+  if (error) { toast('Submit error: ' + error.message, 'error'); return; }
+
+  // Show results modal
+  showResultsModal(score, correctCount, examQuestions.length, submissionTimeMs);
+}
+
+function showResultsModal(score, correct, total, ms) {
+  const acc = total > 0 ? Math.round((correct / total) * 100) : 0;
+  const mins = Math.floor(ms / 60000);
+  const secs = Math.floor((ms % 60000) / 1000);
+
+  const emoji = acc >= 80 ? '🎉' : acc >= 60 ? '👍' : '💪';
+  const msg = acc >= 80
+    ? (currentLang === 'bn' ? 'চমৎকার!' : 'Excellent!')
+    : acc >= 60
+    ? (currentLang === 'bn' ? 'ভালো করেছেন!' : 'Good job!')
+    : (currentLang === 'bn' ? 'আরো চেষ্টা করুন!' : 'Keep practicing!');
+
+  document.getElementById('results-modal-content').innerHTML = `
+    <div style="text-align:center;">
+      <div style="font-size:48px; margin-bottom:12px;">${emoji}</div>
+      <h2 style="font-family:'Syne',sans-serif; font-size:22px; font-weight:800; margin-bottom:4px;">${msg}</h2>
+      <p style="font-size:13px; color:var(--text-muted); margin-bottom:28px;">${currentLang === 'bn' ? 'পরীক্ষার ফলাফল' : 'Exam Results'}</p>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; margin-bottom:24px;">
+        <div style="background:var(--bg3); border-radius:10px; padding:16px; border:1px solid var(--border);">
+          <div style="font-size:10px; text-transform:uppercase; letter-spacing:1px; color:var(--text-muted); margin-bottom:4px;">${currentLang === 'bn' ? 'স্কোর' : 'Score'}</div>
+          <div style="font-family:'Space Mono',monospace; font-size:24px; font-weight:700;">${score}/${total}</div>
+        </div>
+        <div style="background:var(--bg3); border-radius:10px; padding:16px; border:1px solid var(--border);">
+          <div style="font-size:10px; text-transform:uppercase; letter-spacing:1px; color:var(--text-muted); margin-bottom:4px;">${currentLang === 'bn' ? 'নির্ভুলতা' : 'Accuracy'}</div>
+          <div style="font-family:'Space Mono',monospace; font-size:24px; font-weight:700; color:${acc >= 70 ? 'var(--accent)' : acc >= 50 ? 'var(--warn)' : 'var(--danger)'};">${acc}%</div>
+        </div>
+        <div style="background:var(--bg3); border-radius:10px; padding:16px; border:1px solid var(--border);">
+          <div style="font-size:10px; text-transform:uppercase; letter-spacing:1px; color:var(--text-muted); margin-bottom:4px;">${currentLang === 'bn' ? 'সময়' : 'Time'}</div>
+          <div style="font-family:'Space Mono',monospace; font-size:24px; font-weight:700;">${mins}m${secs}s</div>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+        <button class="btn btn-accent" onclick="document.getElementById('results-modal').style.display='none'; navigate('history', document.getElementById('nav-history'));">View History</button>
+        <button class="btn btn-ghost" onclick="document.getElementById('results-modal').style.display='none';">Close</button>
+      </div>
+    </div>
+  `;
+  document.getElementById('results-modal').style.display = 'flex';
+}
+
+// ═══════════════════════════════════════════════════
+// HISTORY
+// ═══════════════════════════════════════════════════
+
+async function loadHistory() {
+  const { data: results } = await supabase
+    .from('results')
+    .select('*, exams(label, created_at)')
+    .eq('user_id', currentProfile.id)
+    .order('created_at', { ascending: false });
+
+  const container = document.getElementById('history-list');
+
+  if (!results || !results.length) {
+    container.innerHTML = `<div class="card" style="text-align:center; padding:48px;"><div style="font-size:40px; margin-bottom:12px;">📋</div><p style="font-size:13px; color:var(--text-muted);">${currentLang === 'bn' ? 'এখনো কোনো ইতিহাস নেই।' : 'No exam history yet.'}</p></div>`;
+    return;
+  }
+
+  container.innerHTML = results.map(r => {
+    const acc = r.total_questions > 0 ? Math.round((r.correct_count / r.total_questions) * 100) : 0;
+    const ms = r.submission_time || 0;
+    const mins = Math.floor(ms / 60000);
+    const secs = Math.floor((ms % 60000) / 1000);
+    const accColor = acc >= 70 ? 'var(--accent)' : acc >= 50 ? 'var(--warn)' : 'var(--danger)';
+
+    return `
+      <div class="card" style="margin-bottom:12px; display:flex; align-items:center; gap:16px; flex-wrap:wrap;">
+        <div style="flex:1; min-width:160px;">
+          <div style="font-size:14px; font-weight:700;">${r.exams?.label || 'Assessment'}</div>
+          <div style="font-size:11px; color:var(--text-muted); margin-top:3px;">${new Date(r.created_at).toLocaleString()}</div>
+        </div>
+        <div style="text-align:center;">
+          <div style="font-size:10px; color:var(--text-muted); text-transform:uppercase; letter-spacing:1px;">${currentLang === 'bn' ? 'স্কোর' : 'Score'}</div>
+          <div style="font-family:'Space Mono',monospace; font-size:18px; font-weight:700;">${r.score}/${r.total_questions}</div>
+        </div>
+        <div style="text-align:center;">
+          <div style="font-size:10px; color:var(--text-muted); text-transform:uppercase; letter-spacing:1px;">${currentLang === 'bn' ? 'নির্ভুলতা' : 'Accuracy'}</div>
+          <div style="font-family:'Space Mono',monospace; font-size:18px; font-weight:700; color:${accColor};">${acc}%</div>
+        </div>
+        <div style="text-align:center;">
+          <div style="font-size:10px; color:var(--text-muted); text-transform:uppercase; letter-spacing:1px;">${currentLang === 'bn' ? 'সময়' : 'Time'}</div>
+          <div style="font-family:'Space Mono',monospace; font-size:15px; font-weight:700;">${mins}m${secs}s</div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════
+// LEADERBOARD
+// ═══════════════════════════════════════════════════
+
+async function loadLeaderboard() {
+  await loadWeeklyLb();
+  await loadAllTimeLb();
+}
+
+async function loadWeeklyLb() {
+  // Get the latest active exam
+  const { data: exam } = await supabase
+    .from('exams').select('id').eq('is_active', true).limit(1).single();
+
+  const container = document.getElementById('lb-weekly-list');
+
+  if (!exam) {
+    container.innerHTML = `<p style="font-size:13px; color:var(--text-muted);">${currentLang === 'bn' ? 'কোনো সক্রিয় পরীক্ষা নেই।' : 'No active exam.'}</p>`;
+    return;
+  }
+
+  const { data: results } = await supabase
+    .from('results')
+    .select('user_id, score, correct_count, total_questions, submission_time, profiles(nickname, candidate_id, role)')
+    .eq('exam_id', exam.id)
+    .order('score', { ascending: false })
+    .order('submission_time', { ascending: true });
+
+  renderLbList(container, results || []);
+}
+
+async function loadAllTimeLb() {
+  const { data: results } = await supabase
+    .from('results')
+    .select('user_id, score, correct_count, total_questions, profiles(nickname, candidate_id, role)');
+
+  // Aggregate
+  const agg = {};
+  (results || []).forEach(r => {
+    if (!agg[r.user_id]) agg[r.user_id] = { ...r.profiles, userId: r.user_id, totalScore: 0, totalCorrect: 0, totalQs: 0 };
+    agg[r.user_id].totalScore += r.score || 0;
+    agg[r.user_id].totalCorrect += r.correct_count || 0;
+    agg[r.user_id].totalQs += r.total_questions || 0;
+  });
+
+  const sorted = Object.values(agg).sort((a, b) => b.totalScore - a.totalScore);
+
+  const container = document.getElementById('lb-alltime-list');
+  if (!sorted.length) {
+    container.innerHTML = `<p style="font-size:13px; color:var(--text-muted);">${currentLang === 'bn' ? 'কোনো ডেটা নেই।' : 'No data yet.'}</p>`;
+    return;
+  }
+
+  container.innerHTML = sorted.map((u, i) => {
+    const acc = u.totalQs > 0 ? Math.round((u.totalCorrect / u.totalQs) * 100) : 0;
+    const rankClass = i === 0 ? 'gold' : i === 1 ? 'silver' : i === 2 ? 'bronze' : '';
+    const rankEmoji = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : '';
+    const isMe = u.userId === currentProfile.id;
+
+    return `
+      <div class="lb-row" style="${isMe ? 'border-color:var(--primary); background:rgba(0,123,255,0.05);' : ''}">
+        <div class="lb-rank ${rankClass}">${rankEmoji || '#' + (i + 1)}</div>
+        <div class="lb-name">
+          ${u.nickname || '—'}
+          ${isMe ? `<span style="font-size:10px; color:var(--primary); margin-left:6px;">(${currentLang === 'bn' ? 'আপনি' : 'You'})</span>` : ''}
+          ${u.role === 'lab_lead' ? '<span style="font-size:10px; color:var(--accent); margin-left:4px;">🔬 Lab Lead</span>' : ''}
+          <div style="font-family:'Space Mono',monospace; font-size:10px; color:var(--text-muted);">#${u.candidate_id}</div>
+        </div>
+        <div style="text-align:right;">
+          <div class="lb-score">${u.totalScore} pts</div>
+          <div style="font-size:11px; color:var(--text-muted);">${acc}% acc</div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderLbList(container, results) {
+  if (!results.length) {
+    container.innerHTML = `<p style="font-size:13px; color:var(--text-muted);">${currentLang === 'bn' ? 'কোনো ফলাফল নেই।' : 'No results yet.'}</p>`;
+    return;
+  }
+
+  container.innerHTML = results.map((r, i) => {
+    const acc = r.total_questions > 0 ? Math.round((r.correct_count / r.total_questions) * 100) : 0;
+    const ms = r.submission_time || 0;
+    const mins = Math.floor(ms / 60000);
+    const secs = Math.floor((ms % 60000) / 1000);
+    const rankClass = i === 0 ? 'gold' : i === 1 ? 'silver' : i === 2 ? 'bronze' : '';
+    const rankEmoji = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : '';
+    const isMe = r.user_id === currentProfile.id;
+
+    return `
+      <div class="lb-row" style="${isMe ? 'border-color:var(--primary); background:rgba(0,123,255,0.05);' : ''}">
+        <div class="lb-rank ${rankClass}">${rankEmoji || '#' + (i + 1)}</div>
+        <div class="lb-name">
+          ${r.profiles?.nickname || '—'}
+          ${isMe ? `<span style="font-size:10px; color:var(--primary); margin-left:6px;">(${currentLang === 'bn' ? 'আপনি' : 'You'})</span>` : ''}
+          ${r.profiles?.role === 'lab_lead' ? '<span style="font-size:10px; color:var(--accent); margin-left:4px;">🔬</span>' : ''}
+          <div style="font-family:'Space Mono',monospace; font-size:10px; color:var(--text-muted);">#${r.profiles?.candidate_id}</div>
+        </div>
+        <div style="text-align:right;">
+          <div class="lb-score">${r.score}/${r.total_questions}</div>
+          <div style="font-size:11px; color:var(--text-muted);">${acc}% · ${mins}m${secs}s</div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function switchLbTab(tab, el) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('lb-' + tab).classList.add('active');
+}
+
+// ═══════════════════════════════════════════════════
+// SUBMIT QUESTIONS (Lab Lead)
+// ═══════════════════════════════════════════════════
+
+async function loadSubmitQuestionsSection() {
+  sqParsedQs = [];
+  sqAIQs = [];
+  document.getElementById('sq-preview-section').style.display = 'none';
+  document.getElementById('sq-parse-count').textContent = '';
+
+  // Load previous submissions
+  const { data: subs } = await supabase
+    .from('question_submissions')
+    .select('*')
+    .eq('submitted_by', currentProfile.id)
+    .order('created_at', { ascending: false });
+
+  const prev = document.getElementById('sq-prev-list');
+  if (!subs || !subs.length) {
+    prev.innerHTML = `<p style="font-size:13px; color:var(--text-muted);">${currentLang === 'bn' ? 'এখনো কোনো জমা নেই।' : 'No previous submissions.'}</p>`;
+  } else {
+    prev.innerHTML = subs.map(s => `
+      <div style="background:var(--bg2); border:1px solid var(--border); border-radius:10px; padding:14px 16px; margin-bottom:8px; display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+        <div style="flex:1;">
+          <span style="font-size:13px; font-weight:600;">${s.questions?.length || 0} ${currentLang === 'bn' ? 'টি প্রশ্ন' : 'questions'}</span>
+          <span style="font-size:11px; color:var(--text-muted); margin-left:8px;">${new Date(s.created_at).toLocaleDateString()}</span>
+        </div>
+        <span style="font-size:11px; padding:3px 10px; border-radius:20px; ${s.status === 'pending' ? 'background:rgba(255,165,2,0.1); color:var(--warn); border:1px solid rgba(255,165,2,0.3);' : 'background:rgba(0,255,136,0.1); color:var(--accent); border:1px solid rgba(0,255,136,0.3);'}">${s.status}</span>
+      </div>
+    `).join('');
+  }
+}
+
+function selectSQMethod(method) {
+  sqMethod = method;
+  ['manual', 'ai'].forEach(m => {
+    document.getElementById('sq-method-' + m + '-card').style.borderColor = m === method ? 'var(--accent)' : 'var(--border)';
+    document.getElementById('sq-method-' + m + '-card').style.background = m === method ? 'rgba(0,255,136,0.04)' : '';
+    document.getElementById('sq-panel-' + m).style.display = m === method ? 'block' : 'none';
+  });
+}
+
+function parseManualQuestions() {
+  const raw = document.getElementById('sq-manual-input').value.trim();
+  const blocks = raw.split(/\n(?=Q:|q:)/g).filter(b => b.trim());
+  sqParsedQs = [];
+
+  blocks.forEach(block => {
+    const lines = block.split('\n').map(l => l.trim()).filter(l => l);
+    const qLine = lines.find(l => l.match(/^(Q:|q:)/i));
+    const question = qLine?.replace(/^(Q:|q:)\s*/i, '').trim() || '';
+    const options = ['A.', 'B.', 'C.', 'D.'].map(p => {
+      const l = lines.find(l => l.startsWith(p));
+      return l ? l.replace(p, '').trim() : null;
+    }).filter(Boolean);
+    const ansLine = lines.find(l => l.match(/^Answer:/i));
+    const answer = ansLine?.replace(/^Answer:/i, '').trim().toUpperCase() || '';
+    if (question && options.length === 4 && answer) sqParsedQs.push({ question, options, answer });
+  });
+
+  document.getElementById('sq-parse-count').textContent = `✓ ${sqParsedQs.length} ${currentLang === 'bn' ? 'টি প্রশ্ন পার্স হয়েছে' : 'questions parsed'}`;
+
+  if (!sqParsedQs.length) { toast(currentLang === 'bn' ? 'কোনো বৈধ প্রশ্ন পাওয়া যায়নি।' : 'No valid questions found.', 'error'); return; }
+
+  renderSQPreview(sqParsedQs);
+  toast(`${sqParsedQs.length} ${currentLang === 'bn' ? 'টি প্রশ্ন পার্স হয়েছে!' : 'questions parsed!'}`, 'success');
+}
+
+function selectAiInput(mode) {
+  aiInputMode = mode;
+  document.getElementById('ai-text-panel').style.display = mode === 'text' ? 'block' : 'none';
+  document.getElementById('ai-img-panel').style.display = mode === 'image' ? 'block' : 'none';
+  document.getElementById('ai-tab-text').className = mode === 'text' ? 'btn btn-primary' : 'btn btn-ghost';
+  document.getElementById('ai-tab-img').className = mode === 'image' ? 'btn btn-primary' : 'btn btn-ghost';
+  document.getElementById('ai-tab-text').style.fontSize = '12px';
+  document.getElementById('ai-tab-img').style.fontSize = '12px';
+  document.getElementById('ai-tab-text').style.padding = '7px 14px';
+  document.getElementById('ai-tab-img').style.padding = '7px 14px';
+}
+
+function handleImgUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const dataUrl = e.target.result;
+    uploadedImgB64 = dataUrl.split(',')[1]; // base64 only
+    document.getElementById('img-preview').src = dataUrl;
+    document.getElementById('img-preview-container').style.display = 'block';
+    document.getElementById('img-drop-zone').style.display = 'none';
+    toast(currentLang === 'bn' ? 'ছবি আপলোড হয়েছে!' : 'Image uploaded!', 'success');
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearImg() {
+  uploadedImgB64 = null;
+  document.getElementById('ai-img-input').value = '';
+  document.getElementById('img-preview-container').style.display = 'none';
+  document.getElementById('img-drop-zone').style.display = 'block';
+}
+
+// Drag-drop
+document.addEventListener('DOMContentLoaded', () => {
+  const zone = document.getElementById('img-drop-zone');
+  if (zone) {
+    zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('dragover'); });
+    zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
+    zone.addEventListener('drop', e => {
+      e.preventDefault(); zone.classList.remove('dragover');
+      const file = e.dataTransfer.files[0];
+      if (file && file.type.startsWith('image/')) {
+        const dt = new DataTransfer(); dt.items.add(file);
+        document.getElementById('ai-img-input').files = dt.files;
+        handleImgUpload({ target: { files: [file] } });
+      }
+    });
+  }
+});
+
+async function generateAIQuestions() {
+  const count = document.getElementById('ai-gen-count').value || 10;
+  const outLang = document.getElementById('ai-out-lang').value;
+  const langInstruction = outLang === 'bangla' ? 'in Bangla (বাংলায়)' : outLang === 'english' ? 'in English' : 'in Bangla or English (mixed)';
+
+  let promptContent = [];
+
+  if (aiInputMode === 'image' && uploadedImgB64) {
+    const imgMime = 'image/jpeg'; // fallback
+    promptContent = [
+      {
+        inlineData: { mimeType: imgMime, data: uploadedImgB64 }
+      },
+      {
+        text: `Look at this medical study material image. Generate ${count} MCQs ${langInstruction} based on its content.
+Return ONLY a valid JSON array. No markdown, no explanation.
+Format: [{"question":"...","options":["opt1","opt2","opt3","opt4"],"answer":"A"}]
+Where answer is the letter A, B, C, or D matching the correct option.`
+      }
+    ];
+  } else {
+    const textInput = document.getElementById('ai-text-input').value.trim();
+    if (!textInput) { toast(currentLang === 'bn' ? 'টেক্সট ইনপুট দিন!' : 'Please enter text input!', 'error'); return; }
+
+    promptContent = [
+      {
+        text: `Based on this medical study material, generate ${count} MCQs ${langInstruction}.
+
+Material:
+${textInput}
+
+Return ONLY a valid JSON array. No markdown, no explanation.
+Format: [{"question":"...","options":["opt1","opt2","opt3","opt4"],"answer":"A"}]
+Where answer is the letter A, B, C, or D matching the correct option index.`
+      }
+    ];
+  }
+
+  document.getElementById('ai-gen-loading').style.display = 'inline';
+  document.getElementById('ai-gen-btn').disabled = true;
+
+  try {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_API_KEY}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents: [{ parts: promptContent }] })
+      }
+    );
+    const data = await res.json();
+    const raw = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    sqAIQs = JSON.parse(raw.replace(/```json|```/g, '').trim());
+
+    if (!Array.isArray(sqAIQs) || !sqAIQs.length) throw new Error('Invalid response format');
+
+    renderSQPreview(sqAIQs);
+    toast(`${sqAIQs.length} ${currentLang === 'bn' ? 'টি প্রশ্ন তৈরি হয়েছে!' : 'questions generated!'}`, 'success');
+  } catch (err) {
+    toast('Gemini error: ' + err.message, 'error');
+  } finally {
+    document.getElementById('ai-gen-loading').style.display = 'none';
+    document.getElementById('ai-gen-btn').disabled = false;
+  }
+}
+
+function renderSQPreview(questions) {
+  const keys = ['A', 'B', 'C', 'D'];
+  document.getElementById('sq-preview-count').textContent = questions.length + (currentLang === 'bn' ? ' টি প্রশ্ন' : ' questions');
+  document.getElementById('sq-preview-list').innerHTML = questions.map((q, i) => `
+    <div class="pool-item">
+      <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px;">
+        <div class="pool-item-q" style="flex:1;">${i + 1}. ${q.question}</div>
+      </div>
+      <div style="margin-top:8px; display:grid; grid-template-columns:1fr 1fr; gap:4px;">
+        ${(q.options || []).map((o, j) => `
+          <div style="font-size:12px; padding:4px 8px; background:var(--bg3); border-radius:4px; border:1px solid ${keys[j] === q.answer ? 'var(--accent)' : 'var(--border)'}; color:${keys[j] === q.answer ? 'var(--accent)' : 'var(--text-muted)'};">
+            ${keys[j]}. ${o}
+          </div>
+        `).join('')}
+      </div>
+      <div class="pool-item-answer">✓ Ans: ${q.answer}</div>
+    </div>
+  `).join('');
+
+  document.getElementById('sq-preview-section').style.display = 'block';
+}
+
+function clearPreview() {
+  sqParsedQs = [];
+  sqAIQs = [];
+  document.getElementById('sq-preview-section').style.display = 'none';
+}
+
+async function submitQuestionsToPool() {
+  const questions = sqMethod === 'manual' ? sqParsedQs : sqAIQs;
+  if (!questions.length) { toast(currentLang === 'bn' ? 'কোনো প্রশ্ন নেই!' : 'No questions to submit!', 'error'); return; }
+
+  const { error } = await supabase.from('question_submissions').insert({
+    submitted_by: currentProfile.id,
+    questions: questions,
+    status: 'pending'
+  });
+
+  if (error) { toast('Submit error: ' + error.message, 'error'); return; }
+
+  toast(`${questions.length} ${currentLang === 'bn' ? 'টি প্রশ্ন পুলে জমা হয়েছে!' : 'questions submitted to pool!'}`, 'success');
+  clearPreview();
+  document.getElementById('sq-manual-input').value = '';
+  document.getElementById('ai-text-input').value = '';
+  await loadSubmitQuestionsSection();
+}
+
+// ═══════════════════════════════════════════════════
+// THEME
+// ═══════════════════════════════════════════════════
+
+function toggleTheme() {
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  document.documentElement.setAttribute('data-theme', isDark ? 'light' : 'dark');
+  localStorage.setItem('theme', isDark ? 'light' : 'dark');
+  updateThemeLabels();
+}
+
+function updateThemeLabels() {
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  const label = isDark ? '🌙 Night' : '☀️ Day';
+  const el1 = document.getElementById('theme-label');
+  const el2 = document.getElementById('theme-login-label');
+  if (el1) el1.textContent = label;
+  if (el2) el2.textContent = label;
+}
+
+// ═══════════════════════════════════════════════════
+// LANGUAGE SYSTEM
+// ═══════════════════════════════════════════════════
+
+const translations = {
+  en: {
+    'dash-heading': 'Dashboard',
+    'dash-sub': 'Your clinical study overview',
+    'assess-heading': 'Assessment Lab',
+    'assess-sub': 'Take the current active exam',
+    'hist-heading': 'Exam History',
+    'hist-sub': 'All your past results',
+    'lb-heading': 'Leaderboard',
+    'lb-sub': 'Rankings based on performance',
+    'sq-heading': 'Submit Questions',
+    'sq-sub': 'Add questions to the exam pool for next assessment',
+    'stat-label-score': 'Total Score',
+    'stat-sub-score': 'cumulative points',
+    'stat-label-acc': 'Accuracy',
+    'stat-sub-acc': 'overall accuracy',
+    'stat-label-exams': 'Exams Taken',
+    'stat-sub-exams': 'total attempts',
+    'stat-label-rank': 'Current Rank',
+    'stat-sub-rank': 'on leaderboard',
+    'weak-title': '⚠️ Weak Topics',
+    'badge-title': '🏅 Badges',
+    'recent-title': '📈 Recent Activity',
+    'no-exam-title': 'No Active Exam',
+    'no-exam-body': "There's no exam available right now. Check back later or contact your Lab Lead.",
+    'already-sub-title': 'Exam Submitted!',
+    'already-sub-body': "You've already submitted this exam. Your results are in History.",
+    'rules-title': '📋 Exam Rules',
+    'rule1': 'You can navigate back and forth between questions.',
+    'rule2': 'Once you select an answer, you cannot change it.',
+    'rule3': 'The exam auto-submits when time runs out.',
+    'rule4': 'Each student receives a unique random set of questions.',
+    'start-exam-btn': '🚀 Start Exam',
+    'view-results-btn': 'View Results',
+    'exam-live-label': 'LIVE',
+    'exam-time-label': 'minutes',
+    'sq-m-title': 'Ready-Made',
+    'sq-m-sub': 'Paste pre-written questions in standard format',
+    'sq-ai-title': 'AI Generation',
+    'sq-ai-sub': 'Use Gemini AI to generate MCQs from text or image',
+    'sq-format-title': 'Input Format',
+    'sq-paste-label': 'Paste your questions',
+    'sq-parse-btn': 'Parse Questions',
+    'ai-text-label': 'Paste study material or topic',
+    'ai-count-label': 'Questions to Generate',
+    'ai-lang-label': 'Output Language',
+    'sq-submit-title': 'Submit to Pool',
+    'sq-submit-sub': 'These questions will be reviewed and included in the next exam.',
+    'sq-submit-btn': 'Submit to Pool 🚀',
+    'sq-clear-btn': 'Clear',
+    'sq-prev-title': 'Your Previous Submissions',
+    'img-drop-text': 'Click to upload or drag & drop',
+    'img-drop-sub': 'PNG, JPG, JPEG · Medical notes, textbook pages',
+    'dash-member-label': 'Member since',
+    'lb-tab-weekly': 'Weekly',
+    'lb-tab-alltime': 'All-Time',
+    'nav-label-main': 'Main',
+    'nav-label-lab': 'Lab Lead Zone',
+    'lang-btn': 'বাংলা',
+    'ob-title': 'Welcome to Second Timers!',
+    'ob-sub': 'Choose a nickname — this is how others will see you.',
+    'ob-nick-label': 'Nickname / Alias',
+    'ob-id-label': 'Your Candidate ID will be:',
+    'ob-btn': 'Enter the Lab 🚀',
+  },
+  bn: {
+    'dash-heading': 'ড্যাশবোর্ড',
+    'dash-sub': 'আপনার ক্লিনিক্যাল স্টাডি সারসংক্ষেপ',
+    'assess-heading': 'মূল্যায়ন ল্যাব',
+    'assess-sub': 'চলমান পরীক্ষায় অংশ নিন',
+    'hist-heading': 'পরীক্ষার ইতিহাস',
+    'hist-sub': 'আপনার সব পুরনো ফলাফল',
+    'lb-heading': 'লিডারবোর্ড',
+    'lb-sub': 'পারফরম্যান্স ভিত্তিক র‍্যাংকিং',
+    'sq-heading': 'প্রশ্ন জমা দিন',
+    'sq-sub': 'পরবর্তী পরীক্ষার জন্য প্রশ্ন পুলে যোগ করুন',
+    'stat-label-score': 'মোট স্কোর',
+    'stat-sub-score': 'সঞ্চিত পয়েন্ট',
+    'stat-label-acc': 'নির্ভুলতা',
+    'stat-sub-acc': 'সামগ্রিক নির্ভুলতা',
+    'stat-label-exams': 'পরীক্ষা দিয়েছেন',
+    'stat-sub-exams': 'মোট অংশগ্রহণ',
+    'stat-label-rank': 'বর্তমান র‍্যাংক',
+    'stat-sub-rank': 'লিডারবোর্ডে',
+    'weak-title': '⚠️ দুর্বল বিষয়',
+    'badge-title': '🏅 ব্যাজ',
+    'recent-title': '📈 সাম্প্রতিক কার্যক্রম',
+    'no-exam-title': 'কোনো সক্রিয় পরীক্ষা নেই',
+    'no-exam-body': 'এখন কোনো পরীক্ষা উপলব্ধ নেই। পরে দেখুন বা আপনার ল্যাব লিডের সাথে যোগাযোগ করুন।',
+    'already-sub-title': 'পরীক্ষা জমা হয়েছে!',
+    'already-sub-body': 'আপনি ইতিমধ্যে এই পরীক্ষা জমা দিয়েছেন। ফলাফল ইতিহাসে পাবেন।',
+    'rules-title': '📋 পরীক্ষার নিয়ম',
+    'rule1': 'আপনি প্রশ্নের মধ্যে এগিয়ে-পিছিয়ে যেতে পারবেন।',
+    'rule2': 'একবার উত্তর দিলে আর পরিবর্তন করা যাবে না।',
+    'rule3': 'সময় শেষ হলে স্বয়ংক্রিয়ভাবে জমা হয়ে যাবে।',
+    'rule4': 'প্রতিটি শিক্ষার্থী আলাদা র‍্যান্ডম প্রশ্ন পাবেন।',
+    'start-exam-btn': '🚀 পরীক্ষা শুরু করুন',
+    'view-results-btn': 'ফলাফল দেখুন',
+    'exam-live-label': 'সক্রিয়',
+    'exam-time-label': 'মিনিট',
+    'sq-m-title': 'তৈরি প্রশ্ন',
+    'sq-m-sub': 'স্ট্যান্ডার্ড ফরম্যাটে প্রশ্ন পেস্ট করুন',
+    'sq-ai-title': 'AI জেনারেশন',
+    'sq-ai-sub': 'টেক্সট বা ছবি থেকে Gemini AI দিয়ে MCQ তৈরি করুন',
+    'sq-format-title': 'ইনপুট ফরম্যাট',
+    'sq-paste-label': 'আপনার প্রশ্নগুলো পেস্ট করুন',
+    'sq-parse-btn': 'প্রশ্ন পার্স করুন',
+    'ai-text-label': 'স্টাডি ম্যাটেরিয়াল বা বিষয় পেস্ট করুন',
+    'ai-count-label': 'কতটি প্রশ্ন তৈরি করবেন',
+    'ai-lang-label': 'আউটপুট ভাষা',
+    'sq-submit-title': 'পুলে জমা দিন',
+    'sq-submit-sub': 'এই প্রশ্নগুলো পরের পরীক্ষায় অন্তর্ভুক্ত হবে।',
+    'sq-submit-btn': 'পুলে জমা দিন 🚀',
+    'sq-clear-btn': 'মুছুন',
+    'sq-prev-title': 'আপনার আগের জমা',
+    'img-drop-text': 'ক্লিক করুন বা ছেড়ে দিন',
+    'img-drop-sub': 'PNG, JPG, JPEG · মেডিকেল নোট, টেক্সটবুকের পাতা',
+    'dash-member-label': 'যোগদানের তারিখ',
+    'lb-tab-weekly': 'সাপ্তাহিক',
+    'lb-tab-alltime': 'সর্বকালীন',
+    'nav-label-main': 'মূল মেনু',
+    'nav-label-lab': 'ল্যাব লিড জোন',
+    'lang-btn': 'English',
+    'ob-title': 'স্বাগতম, সেকেন্ড টাইমার্সে!',
+    'ob-sub': 'একটি নিকনেম বেছে নিন — এটি দিয়েই অন্যরা আপনাকে চিনবে।',
+    'ob-nick-label': 'নিকনেম / ছদ্মনাম',
+    'ob-id-label': 'আপনার ক্যান্ডিডেট আইডি হবে:',
+    'ob-btn': 'ল্যাবে প্রবেশ করুন 🚀',
+  }
+};
+
+function applyLang() {
+  const t = translations[currentLang];
+  Object.entries(t).forEach(([id, text]) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = text;
+  });
+  // Update data-bn / data-en elements
+  document.querySelectorAll('[data-en]').forEach(el => {
+    el.textContent = currentLang === 'bn' ? (el.dataset.bn || el.dataset.en) : el.dataset.en;
+  });
+}
+
+function applyLangToLogin() {
+  const t = translations[currentLang];
+  const loginTitle = currentLang === 'bn' ? 'সেকেন্ড টাইমার্স' : 'Second Timers';
+  const loginSub = currentLang === 'bn' ? 'ক্লিনিক্যাল স্টাডি পোর্টাল' : 'Clinical Study Portal';
+  const loginBtn = currentLang === 'bn' ? 'ম্যাজিক লিংক পাঠান →' : 'Send Magic Link →';
+  const loginNote = currentLang === 'bn' ? 'আপনার ড্যাশবোর্ড অ্যাক্সেস করতে সাইন ইন করুন' : 'Sign in to access your clinical study dashboard';
+
+  document.getElementById('login-title').textContent = loginTitle;
+  document.getElementById('login-sub').textContent = loginSub;
+  document.getElementById('login-btn-text').textContent = loginBtn;
+  document.getElementById('login-note').textContent = loginNote;
+}
+
+function toggleLang() {
+  currentLang = currentLang === 'en' ? 'bn' : 'en';
+  localStorage.setItem('lang', currentLang);
+  applyLang();
+}
+
+// ═══════════════════════════════════════════════════
+// MODALS + TOAST
+// ═══════════════════════════════════════════════════
+
+let confirmCallback = null;
+function showConfirm(title, body, cb) {
+  confirmCallback = cb;
+  document.getElementById('confirm-title').textContent = title;
+  document.getElementById('confirm-body').textContent = body;
+  document.getElementById('confirm-modal').style.display = 'flex';
+  document.getElementById('confirm-ok-btn').onclick = async () => {
+    closeConfirm();
+    if (confirmCallback) await confirmCallback();
+  };
+}
+function closeConfirm() { document.getElementById('confirm-modal').style.display = 'none'; confirmCallback = null; }
+
+function toast(msg, type = 'info') {
+  const container = document.getElementById('toast-container');
+  const el = document.createElement('div');
+  el.className = 'toast toast-' + type;
+  el.textContent = msg;
+  container.appendChild(el);
+  setTimeout(() => el.remove(), 3500);
+}
+
+// ═══════════════════════════════════════════════════
+// INIT CALL
+// ═══════════════════════════════════════════════════
+
+// Initial setup after DOM load
+window.addEventListener('DOMContentLoaded', () => {
+  selectSQMethod('manual');
+  selectAiInput('text');
+});
+
+init();
+</script>
+</body>
+</html>
